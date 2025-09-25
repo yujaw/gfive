@@ -1,13 +1,12 @@
-import React from 'react'
 import { BsHeart, BsHeartFill } from 'react-icons/bs'
 import formatCurrency from '../../utilities/formatCurrency'
 import { Link } from 'react-router-dom'
 import useShoppingCart from '../../hooks/useShoppingCart'
 import useFavourites from '../../hooks/useFavourites'
+import { BASE_URL } from '../../api/axios'
 
-const StoreItem = ({ _id, name, price, rating, fav, image }) => {
+const StoreItem = ({ id, name, price, rating, fav, images }) => {
 
-    const id = _id
     const { increaseCartQuantity } = useShoppingCart()
     const { toggleFav } = useFavourites()
     return (
@@ -27,7 +26,7 @@ const StoreItem = ({ _id, name, price, rating, fav, image }) => {
                 </button>
             </div>
             <Link to={`/products/${id}`} className="image">
-                <img src={image[0]} alt="Product" />
+                <img src={`${BASE_URL}${images[0]}`} alt="Product" />
             </Link>
             <div className="contents">
                 <Link to={`/products/${id}`} className="desc">

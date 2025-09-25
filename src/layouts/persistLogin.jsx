@@ -17,7 +17,7 @@ const PersistLogin = () => {
                 await refresh()
             }
             catch (err) {
-                // console.log(err);
+                console.error(err);
             }
             finally {
                 isMounted && setIsLoading(false);
@@ -27,7 +27,7 @@ const PersistLogin = () => {
         !auth?.accessToken ? verifyRefreshToken() : setIsLoading(false)
 
         return () => isMounted = false
-    }, [auth?.email, auth?.accessToken, refresh, isLoading])
+    }, [])
 
     return (
         <Fragment>

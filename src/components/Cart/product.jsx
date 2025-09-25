@@ -1,11 +1,11 @@
-import React, { Fragment, useEffect, useState } from 'react'
-import Card from '@mui/material/Card'
+import { Fragment, useEffect, useState } from 'react'
 import useShoppingCart from '../../hooks/useShoppingCart'
 import formatCurrency from '../../utilities/formatCurrency'
-import axios from '../../api/axios'
+import axios, { BASE_URL } from '../../api/axios'
+import { Link } from 'react-router-dom'
 
 const Product = ({ id, quantity }) => {
-    const { removeFromCart, increaseCartQuantity, decreaseCartQuantity } = useShoppingCart()
+    const { removeFromCart, increaseCartQuantity, decreaseCartQuantity, closeCart } = useShoppingCart()
     // const item = storeItems.find(i => i.id === id)
 
     const [item, setItem] = useState([])
@@ -15,7 +15,7 @@ const Product = ({ id, quantity }) => {
         const fetchData = async () => {
             try {
                 await axios
-                    .get(`/products/${id}`)
+                    .get(`/api/products/${id}`)
                     .then((res) => {
                         setItem(res.data)
                         setIsLoading(false)
@@ -29,7 +29,7 @@ const Product = ({ id, quantity }) => {
     }, [id])
 
     return (
-        <Card className="product" square>
+        <div className="product" square>
             {
                 isLoading ? (
                     <Fragment>
@@ -53,17 +53,17 @@ const Product = ({ id, quantity }) => {
                     </Fragment>
                 ) : (
                     <Fragment>
-                        <div className="image-box">
-                            <img src={item.image[0]} alt="Product" />
-                        </div>
+                        <Link to={`/products/${id}`} onClick={() => closeCart()} className="image-box">
+                            <img src={`${BASE_URL}${item.images[0]}`} alt="Product" />
+                        </Link>
                         <div className="about">
-                            <h1 className="title">{item.name}</h1>
+                            <Link to={`/products/${id}`} onClick={() => closeCart()} className="title">{item.name}</Link>
                             <h3 className="subtitle">{formatCurrency(item.price)}</h3>
                         </div>
                         <div className="counter">
                             <button
                                 className="btn"
-                                onClick={() => increaseCartQuantity(item._id)}
+                                onClick={() => increaseCartQuantity(item.id)}
                             >
                                 {/* <span>+</span> */}
                                 <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="24"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" /></svg>
@@ -71,7 +71,7 @@ const Product = ({ id, quantity }) => {
                             <div className="count">{quantity}</div>
                             <button
                                 className="btn"
-                                onClick={() => decreaseCartQuantity(item._id)}
+                                onClick={() => decreaseCartQuantity(item.id)}
                             >
                                 {/* <span>-</span> */}
                                 <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="24"><path d="M200-440v-80h560v80H200Z" /></svg>
@@ -86,7 +86,7 @@ const Product = ({ id, quantity }) => {
                     </Fragment>
                 )
             }
-        </Card>
+        </div>
     )
 }
 

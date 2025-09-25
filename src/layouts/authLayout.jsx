@@ -6,7 +6,7 @@ const AuthLayout = () => {
     const location = useLocation()
 
     return (
-        auth?.email
+        auth?.accessToken
             ? <Outlet />
             : <Navigate to='/signin' state={{ from: location }} replace />
     )

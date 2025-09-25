@@ -1,22 +1,36 @@
 import axios from '../api/axios'
 import useAuth from './useAuth'
 
-const REFRESH_URL = '/auth/refresh'
+const REFRESH_URL = '/api/auth/refresh'
+let refreshPromise = null; // lock to avoid multiple calls
 
 const useRefreshToken = () => {
-    const { setAuth } = useAuth()
+    const { setAuth } = useAuth();
 
     const refresh = async () => {
-        const response = await axios.get(REFRESH_URL, {
-            withCredentials: true,
-        })
-        setAuth((prev) => {
-            return { ...prev, accessToken: response.data.accessToken, email: response.data.email, profileImage: response.data.profileImage }
-        })
-        return response.data.accessToken
-    }
+        if (!refreshPromise) {
+            refreshPromise = axios.get(REFRESH_URL, { withCredentials: true })
+                .then(response => {
+                    setAuth(prev => ({
+                        ...prev,
+                        username: response.data.username,
+                        accessToken: response.data.accessToken,
+                        profileImage: response.data.profileImage
+                    }));
+                    return response.data.accessToken;
+                })
+                .catch(err => {
+                    setAuth({ accessToken: '' });
+                    throw err;
+                })
+                .finally(() => {
+                    refreshPromise = null; // release lock
+                });
+        }
+        return refreshPromise;
+    };
 
-    return refresh
-}
+    return refresh;
+};
 
-export default useRefreshToken 
+export default useRefreshToken;

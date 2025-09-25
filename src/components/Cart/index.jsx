@@ -1,15 +1,19 @@
-import React, { Fragment, useEffect } from 'react'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
+import { Fragment, useEffect } from 'react'
 import CartProduct from './product'
 import useShoppingCart from '../../hooks/useShoppingCart'
 import formatCurrency from '../../utilities/formatCurrency'
+import { axiosPrivate } from '../../api/axios'
+import useAuth from '../../hooks/useAuth'
+import useToast from '../../hooks/useToast'
 
 const Cart = ({ isOpen }) => {
+
+    const { successNotification } = useToast()
 
     isOpen ? document.body.style.overflow = 'hidden' : document.body.style.overflow = 'scroll'
 
     const { closeCart, cartItems, cartQuantity, clearCart } = useShoppingCart()
+    const { auth } = useAuth()
 
     useEffect(() => {
         let handler = (e) => {
@@ -21,13 +25,29 @@ const Cart = ({ isOpen }) => {
         document.addEventListener("click", handler)
     }, [closeCart])
 
+    const handleSubmit = async () => {
+        try {
+            await axiosPrivate.post('/api/orders', {
+                user_id: auth?.username,
+                product_id: cartItems
+            })
+
+            successNotification('Products Ordered Successfully')
+
+            clearCart()
+            closeCart()
+        } catch (err) {
+            console.log(err)
+        }
+    }
+
     return (
         isOpen ? (
             <Fragment>
                 <div className='cart-overlay'>
                     <div className='product-cart'>
-                        <Card className='cart-container'>
-                            <CardContent className='cart-wrapper'>
+                        <div className='cart-container'>
+                            <div className='cart-wrapper'>
                                 <nav className='cart_nav'>
                                     <div className='topic'>Cart</div>
                                     <button className='remove_btn' onClick={clearCart}>Remove all</button>
@@ -42,7 +62,7 @@ const Cart = ({ isOpen }) => {
                                     </div> :
                                     <div className='contents-errno'>
                                         <span>
-                                            No Items in Cart
+                                            Cart is Empty
                                         </span>
                                     </div>
                                 }
@@ -65,11 +85,11 @@ const Cart = ({ isOpen }) => {
                                                 </div>
                                             </div>
                                         </div>
-                                        <button className='checkout'>Checkout</button>
+                                        <button className='checkout' onClick={handleSubmit}>Checkout</button>
                                     </div>
                                 </footer>
-                            </CardContent>
-                        </Card>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </Fragment>

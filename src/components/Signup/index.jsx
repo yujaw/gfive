@@ -1,16 +1,15 @@
-import React, { Fragment, useState, useRef, useEffect } from 'react'
+import { Fragment, useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-// import useAxiosPrivate from '../../hooks/useAxiosPrivate'
+import useToast from '../../hooks/useToast'
+import useInput from '../../hooks/useInput'
 import axios from '../../api/axios'
-// import { toast, useToast } from "react-toastify";
-import useToast from '../../hooks/useToast';
-import "react-toastify/ReactToastify.min.css";
-import 'react-toastify/dist/ReactToastify.css';
+import "react-toastify/ReactToastify.min.css"
+import 'react-toastify/dist/ReactToastify.css'
 
-const USER_REGEX = /^[A-z][A-z0-9-_]{3,23}$/
+const USER_REGEX = /^[A-Za-z]{4,24}$/
 const PWD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%]).{8,24}$/
-const EMAIL_REGEX = /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|.(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
-const REGISTER_URL = '/users'
+const EMAIL_REGEX = /^(([^<>()[\]\\.,:\s@"]+(\.[^<>()[\]\\.,:\s@"]+)*)|.(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+const REGISTER_URL = '/api/auth/signup'
 
 const Signup = () => {
 
@@ -19,27 +18,31 @@ const Signup = () => {
     const fnameRef = useRef()
     const lnameRef = useRef()
     const emailRef = useRef()
+    const pwdRef = useRef()
+    const matchRef = useRef()
     const errRef = useRef()
 
-    const [fname, setFname] = useState('')
+    const [fname, resetFname, fnameAttribs] = useInput('fname', '')
     const [validFname, setValidFname] = useState(false)
     const [fnameFocus, setFnameFocus] = useState(false)
 
-    const [lname, setLname] = useState('')
+    const [lname, resetLname, lnameAttribs] = useInput('lname', '')
     const [validLname, setValidLname] = useState(false)
     const [lnameFocus, setLnameFocus] = useState(false)
 
-    const [email, setEmail] = useState('')
+    const [email, resetEmail, emailAttribs] = useInput('email', '')
     const [validEmail, setValidEmail] = useState(false)
     const [emailFocus, setEmailFocus] = useState(false)
 
-    const [pwd, setPwd] = useState('');
-    const [validPwd, setValidPwd] = useState(false);
-    const [pwdFocus, setPwdFocus] = useState(false);
+    // const [pwd, resetPwd, pwdAttribs] = useInput('pwd', '')
+    const [pwd, setPwd] = useState('')
+    const [validPwd, setValidPwd] = useState(false)
+    const [pwdFocus, setPwdFocus] = useState(false)
 
-    const [matchPwd, setMatchPwd] = useState('');
-    const [validMatch, setValidMatch] = useState(false);
-    const [matchFocus, setMatchFocus] = useState(false);
+    // const [matchPwd, resetMatchPwd, matchPwdAttribs] = useInput('matchPwd', '')
+    const [matchPwd, setMatchPwd] = useState('')
+    const [validMatchPwd, setValidMatchPwd] = useState(false)
+    const [matchPwdFocus, setMatchPwdFocus] = useState(false)
 
     const [check, setCheck] = useState(false)
     const [errMsg, setErrMsg] = useState('errmsg')
@@ -47,34 +50,31 @@ const Signup = () => {
     const { errorNotification, successNotification } = useToast()
 
     useEffect(() => {
-        fnameRef.current.focus()
-    }, [])
-
-    useEffect(() => {
-        setValidEmail(EMAIL_REGEX.test(email));
+        setValidEmail(EMAIL_REGEX.test(email))
     }, [email])
 
     useEffect(() => {
-        setValidFname(USER_REGEX.test(fname));
+        setValidFname(USER_REGEX.test(fname))
     }, [fname])
 
     useEffect(() => {
-        setValidLname(USER_REGEX.test(lname));
+        setValidLname(USER_REGEX.test(lname))
     }, [lname])
 
     useEffect(() => {
-        setValidPwd(PWD_REGEX.test(pwd));
-        setValidMatch(pwd === matchPwd);
+        setValidPwd(PWD_REGEX.test(pwd))
+    }, [pwd])
+
+    useEffect(() => {
+        setValidMatchPwd(pwd === matchPwd)
     }, [pwd, matchPwd])
 
     useEffect(() => {
-        setErrMsg('');
+        setErrMsg('')
     }, [email, pwd, matchPwd])
 
     const handleSubmit = async (e) => {
         e.preventDefault()
-
-        alert('asdf')
 
         const emailValid = EMAIL_REGEX.test(email)
         const fnameValid = USER_REGEX.test(fname)
@@ -82,25 +82,37 @@ const Signup = () => {
         const pwdValid = PWD_REGEX.test(pwd)
 
         if (!emailValid || !fnameValid || !lnameValid || !pwdValid) {
-            errorNotification('Invalid Input')
-            return
+            return errorNotification('Invalid Input')
         }
 
-        if (!check) return errorNotification('You must agree to our privacy policy and terms of service to continue')
+        if (!check) {
+            return errorNotification('You must agree to our privacy policy and terms of service to continue')
+        }
 
-        postData(fname, lname, pwd, email)
+        postData(fname, lname, email, pwd)
     }
 
-    const postData = async (fname, lname, password, email) => {
+    const postData = async (fname, lname, email, pwd) => {
         try {
-            await axios
-                .post(REGISTER_URL, { fname, lname, email, password })
-                .then(() => {
-                    navigate('/')
-                    successNotification("User Created Successfully")
-                })
+            await axios.post(REGISTER_URL, {
+                fname,
+                lname,
+                username: email,
+                password: pwd
+            })
+
+            resetFname()
+            resetLname()
+            resetEmail()
+            setPwd('')
+            setMatchPwd('')
+
+            setTimeout(() => {
+                navigate('/')
+            }, 100)
+            successNotification("User Registered Successfully")
         } catch (err) {
-            errorNotification(err)
+            errorNotification(err.response?.data?.message || "Registration failed")
         }
     }
 
@@ -122,21 +134,50 @@ const Signup = () => {
                         </div>
                         <div className="title">Create your account</div>
                         <div className="api_login">
-                            <button>
-                                {/* <svg width="52" height="52" role="img"><title>Google's Logo</title><g id="Google-Button" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"><rect x="0" y="0" width="52" height="52" rx="2"></rect><g id="logo_googleg_48dp" transform="translate(13.65, 13.65) scale(1.4300000000000002)"><path d="M17.64,9.20454545 C17.64,8.56636364 17.5827273,7.95272727 17.4763636,7.36363636 L9,7.36363636 L9,10.845 L13.8436364,10.845 C13.635,11.97 13.0009091,12.9231818 12.0477273,13.5613636 L12.0477273,15.8195455 L14.9563636,15.8195455 C16.6581818,14.2527273 17.64,11.9454545 17.64,9.20454545 L17.64,9.20454545 Z" id="Shape" fill="#4285F4"></path><path d="M9,18 C11.43,18 13.4672727,17.1940909 14.9563636,15.8195455 L12.0477273,13.5613636 C11.2418182,14.1013636 10.2109091,14.4204545 9,14.4204545 C6.65590909,14.4204545 4.67181818,12.8372727 3.96409091,10.71 L0.957272727,10.71 L0.957272727,13.0418182 C2.43818182,15.9831818 5.48181818,18 9,18 L9,18 Z" id="Shape" fill="#34A853"></path><path d="M3.96409091,10.71 C3.78409091,10.17 3.68181818,9.59318182 3.68181818,9 C3.68181818,8.40681818 3.78409091,7.83 3.96409091,7.29 L3.96409091,4.95818182 L0.957272727,4.95818182 C0.347727273,6.17318182 0,7.54772727 0,9 C0,10.4522727 0.347727273,11.8268182 0.957272727,13.0418182 L3.96409091,10.71 L3.96409091,10.71 Z" id="Shape" fill="#FBBC05"></path><path d="M9,3.57954545 C10.3213636,3.57954545 11.5077273,4.03363636 12.4404545,4.92545455 L15.0218182,2.34409091 C13.4631818,0.891818182 11.4259091,0 9,0 C5.48181818,0 2.43818182,2.01681818 0.957272727,4.95818182 L3.96409091,7.29 C4.67181818,5.16272727 6.65590909,3.57954545 9,3.57954545 L9,3.57954545 Z" id="Shape" fill="#EA4335"></path><path d="M0,0 L18,0 L18,18 L0,18 L0,0 Z" id="Shape"></path></g></g></svg> */}
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512" width="24" height="24">
-                                    <path d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z" />
-                                </svg>
-                                <span>
-                                    Google
+                            <button className='google_btn' onClick={() => ({ connection: 'google-oauth2', screen_hint: 'signup' })}>
+                                <div className="ico">
+                                    {/* <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512" width="24" height="24">
+                                        <path d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z" />
+                                    </svg> */}
+                                    <svg
+                                        version="1.1"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        viewBox="0 0 48 48"
+                                        style={{ display: 'block' }}
+                                        height={24}
+                                        width={24}
+                                    >
+                                        <path
+                                            fill="#EA4335"
+                                            d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+                                        />
+                                        <path
+                                            fill="#4285F4"
+                                            d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+                                        />
+                                        <path
+                                            fill="#FBBC05"
+                                            d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+                                        />
+                                        <path
+                                            fill="#34A853"
+                                            d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+                                        />
+                                        <path fill="none" d="M0 0h48v48H0z" />
+                                    </svg>
+                                </div>
+                                <span className="text google">
+                                    Sign in with Google
                                 </span>
                             </button>
-                            <button>
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="24" height="24">
-                                    <path d="M504 256C504 119 393 8 256 8S8 119 8 256c0 123.78 90.69 226.38 209.25 245V327.69h-63V256h63v-54.64c0-62.15 37-96.48 93.67-96.48 27.14 0 55.52 4.84 55.52 4.84v61h-31.28c-30.8 0-40.41 19.12-40.41 38.73V256h68.78l-11 71.69h-57.78V501C413.31 482.38 504 379.78 504 256z" />
-                                </svg>
-                                <span>
-                                    Facebook
+                            <button className='apple_btn' onClick={() => ({ connection: 'apple', screen_hint: 'signup' })}>
+                                <div className="ico">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512" width="28" height="28">
+                                        <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" />
+                                    </svg>
+                                </div>
+                                <span className='text apple'>
+                                    Sign in with Apple
                                 </span>
                             </button>
                         </div>
@@ -147,79 +188,126 @@ const Signup = () => {
                         <form className="signup_form" onSubmit={handleSubmit}>
                             <div className="input_container">
                                 <span className="desc">
-                                    First Name
+                                    First Name <span>*</span>
+                                    {fnameFocus && fname ? (
+                                        <p className="suggestion">
+                                            First name must be 4–24 characters and contain letters only.
+                                        </p>
+                                    ) : !validFname && fname ? (
+                                        <p className="err">
+                                            Invalid format. Use only letters (no numbers or symbols). Length must be 4–24 characters.
+                                        </p>
+                                    ) : null}
                                 </span>
-                                <input ref={fnameRef}
-                                    // autoComplete='off'
+                                <input
+                                    ref={fnameRef}
                                     type="text"
                                     name="fname"
-                                    onChange={(e) => { setFname(e.target.value) }}
-                                    value={fname}
+                                    {...fnameAttribs}
                                     required
-                                    aria-invalid={validFname ? "false" : "true"}
                                     aria-describedby="fnamenote"
                                     onFocus={() => setFnameFocus(true)}
                                     onBlur={() => setFnameFocus(false)}
                                 />
                             </div>
                             <div className="input_container">
-                                <span className="desc">Last Name</span>
+                                <span className="desc">
+                                    Last Name <span>*</span>
+                                    {lnameFocus && lname ? (
+                                        <p className="suggestion">
+                                            Last name must be 4–24 characters and contain letters only.
+                                        </p>
+                                    ) : !validLname && lname ? (
+                                        <p className="err">
+                                            Invalid format. Use only letters (no numbers or symbols). Length must be 4–24 characters.
+                                        </p>
+                                    ) : null}
+                                </span>
                                 <input ref={lnameRef}
                                     // autoComplete='off'
                                     type="text"
                                     name="lname"
-                                    onChange={(e) => { setLname(e.target.value) }}
-                                    value={lname}
+                                    {...lnameAttribs}
                                     required
-                                    aria-invalid={validLname ? "false" : "true"}
                                     aria-describedby="lnamenote"
                                     onFocus={() => setLnameFocus(true)}
                                     onBlur={() => setLnameFocus(false)}
                                 />
                             </div>
                             <div className="input_container">
-                                <span className="desc">Email Address</span>
-                                <input ref={emailRef}
-                                    // autoComplete='off'
+                                <span className="desc">
+                                    Email Address <span>*</span>
+                                    {emailFocus && email ? (
+                                        <p className="suggestion">
+                                            (e.g., name@example.com).
+                                        </p>
+                                    ) : !validEmail && email ? (
+                                        <p className="err">
+                                            Invalid email format. Make sure it includes "@" and a domain like ".com".
+                                        </p>
+                                    ) : null}
+                                </span>
+                                <input
+                                    ref={emailRef}
                                     type="text"
                                     name="email"
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    value={email}
+                                    {...emailAttribs}
                                     required
-                                    aria-invalid={validEmail ? "false" : "true"}
                                     aria-describedby="emailnote"
                                     onFocus={() => setEmailFocus(true)}
                                     onBlur={() => setEmailFocus(false)}
                                 />
                             </div>
                             <div className="input_container">
-                                <span className="desc">Password</span>
+                                <span className="desc">
+                                    Password <span>*</span>
+                                    {pwdFocus && pwd ? (
+                                        <p className="suggestion">
+                                            Use 8–24 characters with at least one uppercase letter, one lowercase letter, one number, and one symbol (!@#$%).
+                                        </p>
+                                    ) : !validPwd && pwd ? (
+                                        <p className="err">
+                                            Password must be 8–24 characters and include uppercase, lowercase, a number, and a symbol (!@#$%).
+                                        </p>
+                                    ) : null}
+                                </span>
                                 <input
-                                    // autoComplete='off'
+                                    ref={pwdRef}
                                     type="password"
                                     name="pass"
-                                    onChange={(e) => { setPwd(e.target.value) }}
                                     value={pwd}
+                                    onChange={e => setPwd(e.target.value)}
                                     required
-                                    aria-invalid={validPwd ? "false" : "true"}
                                     aria-describedby="passnote"
                                     onFocus={() => setPwdFocus(true)}
                                     onBlur={() => setPwdFocus(false)}
                                 />
                             </div>
                             <div className="input_container">
-                                <span className="desc">Confirm Password</span>
+                                <span className="desc">
+                                    Confirm Password <span>*</span>
+                                    {
+                                        matchPwdFocus && matchPwd ? (
+                                            <p className="suggestion">
+                                                Re-enter your password exactly as above to confirm.
+                                            </p>
+                                        ) : !validMatchPwd && matchPwd ? (
+                                            <p className="err">
+                                                Passwords do not match. Please make sure both fields are identical.
+                                            </p>
+                                        ) : null
+                                    }
+                                </span>
                                 <input
-                                    // autoComplete='off'
+                                    ref={matchRef}
                                     type="password"
                                     name="c_pass"
-                                    onChange={(e) => { setMatchPwd(e.target.value) }}
                                     value={matchPwd}
+                                    onChange={e => setMatchPwd(e.target.value)}
                                     required
-                                    aria-invalid={validMatch ? "false" : "true"}
                                     aria-describedby="cpassnote"
-                                    onFocus={() => setMatchFocus(true)}
-                                    onBlur={() => setMatchFocus(false)}
+                                    onFocus={() => setMatchPwdFocus(true)}
+                                    onBlur={() => setMatchPwdFocus(false)}
                                 />
                             </div>
                             <div className="terms_container">
@@ -233,7 +321,7 @@ const Signup = () => {
                             </div>
                             <input
                                 type="submit"
-                                disabled={!validFname || !validLname || !validEmail || !validPwd || !validMatch || !check}
+                                disabled={!check}
                                 value="Sign Up"
                             />
                         </form>

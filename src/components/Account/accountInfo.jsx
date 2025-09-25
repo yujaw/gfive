@@ -13,16 +13,16 @@ const AccountInfo = () => {
         const fetchData = async () => {
             try {
                 await axiosPrivate
-                    .get(`/users`)
+                    .get(`/api/users/one`)
                     .then((res) => {
-                        setUser(res.data.data)
+                        setUser(res.data)
                     })
             } catch (err) {
                 console.log(err)
             }
         }
         fetchData()
-    }, [auth?.email, axiosPrivate])
+    }, [auth?.accessToken, axiosPrivate])
 
     const handleSubmit = async (e) => {
         e.preventDefault()
@@ -30,8 +30,8 @@ const AccountInfo = () => {
             await axiosPrivate
                 .put('/api/users',
                     {
-                        fname: user?.fname,
-                        lname: user?.lname,
+                        firstname: user?.fname,
+                        lastname: user?.lname,
                         address: user?.address,
                         city: user?.city,
                         postalcode: user?.postalcode
@@ -48,13 +48,13 @@ const AccountInfo = () => {
     return (
         <Fragment>
             <div className='account-desc'>
-                <div className='title header'>
+                <div className='header'>
                     <div className="utils">
                         <div className="ico" />
                         <div className="ico" />
                         <div className="ico" />
                     </div>
-                    Account Info
+                    <span>Account Info</span>
                 </div>
                 <div className='container'>
                     <div className='sub_container'>
@@ -62,23 +62,23 @@ const AccountInfo = () => {
                             Account
                         </div>
                         <div className='items'>
-                            <input type='text' placeholder='First Name' value={user.fname} onChange={e => {
+                            <input type='text' placeholder='First Name' value={user?.firstname} onChange={e => {
                                 setUser((currItems) => { return { ...currItems, fname: e.target.value } })
                             }} />
-                            <input type='text' placeholder='Last Name' value={user.lname} onChange={e => {
+                            <input type='text' placeholder='Last Name' value={user?.lastname} onChange={e => {
                                 setUser((currItems) => { return { ...currItems, lname: e.target.value } })
                             }} />
                         </div>
                         <div className='items'>
-                            <input type='text' placeholder='Address' value={user.address} onChange={e => {
+                            <input type='text' placeholder='Address' value={user?.address} onChange={e => {
                                 setUser((currItems) => { return { ...currItems, address: e.target.value } })
                             }} />
-                            <input type='text' placeholder='City' value={user.city} onChange={e => {
+                            <input type='text' placeholder='City' value={user?.city} onChange={e => {
                                 setUser((currItems) => { return { ...currItems, city: e.target.value } })
                             }} />
                         </div>
                         <div className='items'>
-                            <input type='number' placeholder='Zip' value={user.postalcode} onChange={e => {
+                            <input type='number' placeholder='Zip' value={user?.postalcode} onChange={e => {
                                 setUser((currItems) => { return { ...currItems, postalcode: e.target.value } })
                             }} />
                         </div>

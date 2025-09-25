@@ -1,37 +1,25 @@
 import { useState, useEffect } from "react";
 
-const getLocalValue = (key, initValue) => {
-    // SSR Next.js 
-    if (typeof window === 'undefined') return initValue;
-
-    // Retrieve the value from localStorage
-    const localValue = localStorage.getItem(key);
-
-    if (localValue) {
-        try {
-            // Attempt to parse the retrieved value as JSON
-            return JSON.parse(localValue);
-        } catch (error) {
-            console.error('Error parsing JSON from localStorage:', error);
-        }
-    }
-
-    // Return the initial value if no valid value is found
-    if (initValue instanceof Function) return initValue();
-
-    return initValue;
-}
-
 const useLocalStorage = (key, initValue) => {
     const [value, setValue] = useState(() => {
-        return getLocalValue(key, initValue);
+        try {
+            const storedValue = localStorage.getItem(key);
+            return storedValue !== null ? JSON.parse(storedValue) : initValue;
+        } catch (err) {
+            console.error("Failed to read from localStorage:", err);
+            return initValue;
+        }
     });
 
     useEffect(() => {
-        localStorage.setItem(key, JSON.stringify(value));
-    }, [key, value])
+        try {
+            localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+            console.error("Failed to write to localStorage:", err);
+        }
+    }, [key, value]);
 
     return [value, setValue];
-}
+};
 
-export default useLocalStorage 
+export default useLocalStorage;

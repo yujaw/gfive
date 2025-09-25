@@ -1,10 +1,9 @@
-import React, { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import useLogout from '../../hooks/useLogout'
 import Loader from '../Loader'
 import useAxiosPrivate from '../../hooks/useAxiosPrivate'
-
-const USER_URL = '/users'
+import { BASE_URL } from '../../api/axios'
 
 const Account = () => {
 
@@ -17,65 +16,38 @@ const Account = () => {
     const imageRef = useRef()
 
     useEffect(() => {
-        let isMounted = true
-
-        const controller = new AbortController()
-
         const getUser = async () => {
             try {
-                const response = await axiosPrivate.get(USER_URL, {
-                    signal: controller.signal
-                })
-
-                isMounted && setProfile(response.data.data)
+                const response = await axiosPrivate.get('/api/users/one')
+                setProfile(response.data)
                 setIsLoading(false)
             } catch (err) {
                 console.log(err)
                 navigate('/signin', { state: { from: location }, replace: true })
             }
         }
-
         getUser()
-
-        return () => {
-            isMounted = false
-            // controller.abort()
-        }
     }, [axiosPrivate, location, navigate])
 
     const uploadImage = async (e) => {
         e.preventDefault()
-        // console.log('working?')
-        const files = e?.target?.files;
-        for (let i = 0; i < files.length; i++) {
-            const file = files[0]
 
-            if (file?.size > 2 * 1024 * 1024) {
-                alert("File Size too big")
-                return
-            }
+        const files = Array.from(e?.target?.files || e?.dataTransfer?.files)
 
-            if (file?.type === '') {
-                alert("Invalid file type")
-                return
-            }
+        if (!files || files.length === 0) return
 
-            const reader = new FileReader();
-            reader.onload = async () => {
-                try {
-                    await axiosPrivate
-                        .put('users', {
-                            image: reader.result
-                        })
-                        .then(() => {
-                            window.location.reload()
-                        })
-                } catch (err) {
-                    console.log(err)
-                }
-                return
-            }
-            reader.readAsDataURL(files[i]);
+        const image = files[0]
+        const formdata = new FormData()
+
+        formdata.append('image', image)
+
+        try {
+            await axiosPrivate.patch('/api/users/one', formdata, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            })
+            window.location.reload()
+        } catch (err) {
+            console.log(err)
         }
     }
 
@@ -96,7 +68,14 @@ const Account = () => {
                                 <div className='account-navigation'>
                                     <div className='nav-profile'>
                                         <div className='image-container' onClick={() => imageRef.current.click()}>
-                                            <img src={profile.profileImage} alt='Profile' />
+                                            {
+                                                profile?.profileimage
+                                                    ? (
+                                                        <img src={`${BASE_URL}${profile?.profileimage}`} alt='Profile' />
+                                                    ) : (
+                                                        <img src={'./images/user-regular-full.svg'} alt='Profile' />
+                                                    )
+                                            }
                                             <input type="file" ref={imageRef} hidden onChange={uploadImage} accept='*/image' />
                                             <div className="overlay">
                                                 <svg xmlns="http://www.w3.org/2000/svg" height="1rem" viewBox="0 0 512 512">
@@ -105,7 +84,7 @@ const Account = () => {
                                             </div>
                                         </div>
                                         <div className='name'>
-                                            {`${profile?.fname} ${profile?.lname}`}
+                                            {`${profile?.firstname} ${profile?.lastname}`}
                                         </div>
                                         <div className='logout_btn'>
                                             <button className='logout' onClick={signout}>Logout</button>

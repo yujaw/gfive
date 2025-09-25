@@ -1,8 +1,9 @@
-import React, { Fragment, useState } from 'react'
+import React, { Fragment, useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useShoppingCart } from '../../hooks/useShoppingCart'
 import { useSearch } from '../../hooks/useSearch'
 import { useAuth } from '../../hooks/useAuth'
+import { BASE_URL } from '../../api/axios'
 
 const Search = () => {
 
@@ -63,9 +64,15 @@ const Nav = ({ state }) => {
                             }
                         </button>
                         {
-                            auth?.email ? (
-                                <Link to='./account' className='cont cont_3'>
-                                    <img src={auth?.profileImage} alt='user_profile' />
+                            auth?.accessToken ? (
+                                <Link to='/account' className='cont cont_3'>
+                                    {
+                                        auth?.profileImage
+                                            ? <img src={`${BASE_URL}${auth?.profileImage}`} alt='user_profile' />
+                                            : <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" height={24} width={24}>
+                                                <path d="M240 192C240 147.8 275.8 112 320 112C364.2 112 400 147.8 400 192C400 236.2 364.2 272 320 272C275.8 272 240 236.2 240 192zM448 192C448 121.3 390.7 64 320 64C249.3 64 192 121.3 192 192C192 262.7 249.3 320 320 320C390.7 320 448 262.7 448 192zM144 544C144 473.3 201.3 416 272 416L368 416C438.7 416 496 473.3 496 544L496 552C496 565.3 506.7 576 520 576C533.3 576 544 565.3 544 552L544 544C544 446.8 465.2 368 368 368L272 368C174.8 368 96 446.8 96 544L96 552C96 565.3 106.7 576 120 576C133.3 576 144 565.3 144 552L144 544z" />
+                                            </svg>
+                                    }
                                 </Link>
                             ) : (
                                 <Link to='/signin' className='cont cont_2'>
@@ -151,9 +158,6 @@ const TopSearch = () => {
             <div className="nav_search">
                 <Search />
                 <div className="nav_overlay" onClick={() => toggleSearch()} />
-                {/* <button className="close" onClick={() => toggleSearch()}>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="feather feather-x"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-                </button> */}
             </div>
         </Fragment>
     )
@@ -169,35 +173,40 @@ const Navigation = () => {
     const { topSearch, setTopSearch } = useSearch()
     const { auth } = useAuth()
 
-    const navshow = () => {
-        setShowNav(true)
-        document.querySelector('.nav_bar').style = `
-        top: 0;
-        transition: .3s ease;            
-        `
-    }
-
     const navhide = () => {
-        document.querySelector('.nav_bar').style = `
-            top: -20%;
-            transition: .4s ease;            
-        `
-        setTimeout(1000, () => setShowNav(false))
-    }
-
-    document.body.onscroll = () => {
-        const y = parseInt(window.scrollY)
-        if (window.innerWidth > 768) {
-            y > 250 ? navshow() : navhide()
+        const navBar = document.querySelector('.nav_bar')
+        if (navBar) {
+            navBar.style.top = '-20%'
+            navBar.style.transition = '.4s ease'
         }
     }
+
+    const navshow = () => {
+        const navBar = document.querySelector('.nav_bar')
+        if (navBar) {
+            navBar.style.top = '0'
+            navBar.style.transition = '.3s ease'
+        }
+    }
+
+    useEffect(() => {
+        const handleScroll = () => {
+            const y = window.scrollY
+            if (window.innerWidth > 768) {
+                y > 250 ? navshow() : navhide()
+            }
+        }
+
+        window.addEventListener('scroll', handleScroll)
+        return () => window.removeEventListener('scroll', handleScroll)
+    }, [])
 
     const showlinks = (e) => {
         e.target.classList.add('active')
         setLinks(true)
         document.body.style.overflow = 'hidden'
         document.querySelector('.nav_links').style = `
-            background: orange;
+            background: orange
         `
     }
 
@@ -206,14 +215,13 @@ const Navigation = () => {
         setLinks(false)
         document.body.style.overflow = 'scroll'
         document.querySelector('.nav_links').style = `
-            background: white;
+            background: white
         `
     }
 
     const handleClick = (e) => {
         links ? hidelinks(e) : showlinks(e)
     }
-
 
     return (
         <Fragment>
@@ -235,7 +243,7 @@ const Navigation = () => {
                                     <div className='link'><Link to='contact'>Contact</Link></div>
                                     {/* <div className='link'><Link to='system_integration'>System Integration</Link></div> */}
                                     {
-                                        auth ? (
+                                        auth?.accessToken ? (
                                             <div className='link'><Link to='account'>Account</Link></div>
                                         ) : (
                                             <div className='link'><Link to='signin'>Login/Signup</Link></div>
@@ -268,13 +276,19 @@ const Navigation = () => {
                                     <svg xmlns="http://www.w3.org/2000/svg" height="21" viewBox="0 96 960 960" width="21">
                                         <path d="M286.154 958.306q-29.153 0-49.576-20.422-20.423-20.423-20.423-49.577 0-29.153 20.423-49.576 20.423-20.423 49.576-20.423 29.154 0 49.577 20.423t20.423 49.576q0 29.154-20.423 49.577-20.423 20.422-49.577 20.422Zm387.692 0q-29.154 0-49.577-20.422-20.423-20.423-20.423-49.577 0-29.153 20.423-49.576 20.423-20.423 49.577-20.423 29.153 0 49.576 20.423 20.423 20.423 20.423 49.576 0 29.154-20.423 49.577-20.423 20.422-49.576 20.422ZM240.615 325.999 342 538.308h272.692q3.462 0 6.154-1.731 2.693-1.731 4.616-4.808l107.307-195q2.308-4.231.385-7.5-1.923-3.27-6.539-3.27h-486Zm-28.769-59.998h555.383q24.538 0 37.115 20.884 12.577 20.885 1.192 42.654L677.384 561.691q-9.847 17.308-26.039 26.962-16.192 9.653-35.499 9.653H324l-46.308 84.616q-3.077 4.616-.192 10.001t8.654 5.385h457.691v59.998H286.154q-39.999 0-60.115-34.499-20.115-34.5-1.423-68.884l57.078-102.616-145.539-306.308H60.001v-59.998h113.845l38 80ZM342 538.308h280-280Z" />
                                     </svg>
-                                    {cartQuantity ? <div className="quant">{cartQuantity}</div> : null}
+                                    {cartQuantity ? <div className="quant">{cartQuantity > 99 ? '99+' : cartQuantity}</div> : null}
                                 </button>
                                 {
-                                    auth?.email ?
+                                    auth?.accessToken ?
                                         <Fragment>
                                             <Link to='./account' className='cont cont_3'>
-                                                <img src={auth?.profileImage} alt='user_profile' />
+                                                {
+                                                    auth?.profileImage
+                                                        ? <img src={`${BASE_URL}${auth?.profileImage}`} alt='user_profile' />
+                                                        : <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" height={24} width={24}>
+                                                            <path d="M240 192C240 147.8 275.8 112 320 112C364.2 112 400 147.8 400 192C400 236.2 364.2 272 320 272C275.8 272 240 236.2 240 192zM448 192C448 121.3 390.7 64 320 64C249.3 64 192 121.3 192 192C192 262.7 249.3 320 320 320C390.7 320 448 262.7 448 192zM144 544C144 473.3 201.3 416 272 416L368 416C438.7 416 496 473.3 496 544L496 552C496 565.3 506.7 576 520 576C533.3 576 544 565.3 544 552L544 544C544 446.8 465.2 368 368 368L272 368C174.8 368 96 446.8 96 544L96 552C96 565.3 106.7 576 120 576C133.3 576 144 565.3 144 552L144 544z" />
+                                                        </svg>
+                                                }
                                             </Link>
                                         </Fragment>
                                         :
@@ -307,7 +321,7 @@ const Navigation = () => {
                 }
             </nav>
 
-            {window.innerWidth < 768 ? <MobileNav /> : (showNav ? <Nav state={auth?.email} /> : null)}
+            {window.innerWidth < 768 ? <MobileNav /> : (showNav ? <Nav state={auth?.accessToken} /> : null)}
         </Fragment >
     )
 }

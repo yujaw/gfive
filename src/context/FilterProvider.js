@@ -2,58 +2,76 @@ import { createContext, useState } from "react"
 import useLocalStorage from "../hooks/useLocalStorage"
 
 const FilterContext = createContext({
-    chip: []
+    chip: [],
+    sort: {},
+    priceFilter: {},
+    toggleChip: () => { },
+    toggleOrder: () => { },
+    clearChip: () => { },
+    setSort: () => { },
+    setPriceFilter: () => { },
+    page: 1,
+    setPage: () => { }
 })
 
 export const FilterProvider = ({ children }) => {
-
+    const [category, setCategory] = useLocalStorage('Category', [])
     const [chip, setChip] = useLocalStorage('Chips', [])
-
     const [sort, setSort] = useLocalStorage('Sort', {
         name: 'Product Name',
-        order: '1',
+        order: 'desc',
     })
-
+    const [priceFilter, setPriceFilter] = useLocalStorage('PriceFilter', { min: 1000, max: 500000 })
     const [page, setPage] = useState('1')
 
-    const toggleChip = (items) => {
-        setChip((currItems) => {
-            if (currItems.find((item) => item === items) == null) {
-                return [...currItems, items]
-            } else {
-                return currItems.filter((item) => item !== items)
-            }
-        })
+    const toggleChip = (item) => {
+        setChip((currItems) =>
+            currItems.includes(item)
+                ? currItems.filter((i) => i !== item)
+                : [...currItems, item]
+        )
     }
 
-    const toggleOrder = () => {
-        setSort(currItems => {
-            if (currItems.order === '1') {
-                return { ...currItems, order: '-1' }
-            } else {
-                return { ...currItems, order: '1' }
-            }
-        })
+    const toggleCategory = (item) => {
+        setCategory((currItems) =>
+            currItems.includes(item)
+                ? currItems.filter((i) => i !== item)
+                : [...currItems, item]
+        )
+    }
+
+    const clearCategory = () => {
+        setCategory([])
     }
 
     const clearChip = () => {
         setChip([])
-        console.log(chip)
+    }
+
+    const toggleOrder = () => {
+        setSort(curr => ({
+            ...curr,
+            order: curr.order === 'asc' ? 'desc' : 'asc'
+        }))
     }
 
     return (
-        <FilterContext.Provider value={
-            {
-                clearChip,
-                setSort,
-                sort,
-                toggleOrder,
-                chip,
-                toggleChip,
-                page,
-                setPage
-            }
-        }>
+        <FilterContext.Provider value={{
+            chip,
+            sort,
+            priceFilter,
+            page,
+            setChip,
+            setSort,
+            setPriceFilter,
+            setPage,
+            toggleChip,
+            toggleOrder,
+            clearChip,
+            category,
+            clearCategory,
+            toggleCategory
+        }}>
             {children}
         </FilterContext.Provider>
     )

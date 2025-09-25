@@ -1,7 +1,9 @@
 import React, { Fragment, useState, useEffect } from 'react'
 import useFavourites from '../../hooks/useFavourites'
 import useShoppingCart from '../../hooks/useShoppingCart'
-import axios from '../../api/axios'
+import axios, { BASE_URL } from '../../api/axios'
+import { Link } from 'react-router-dom'
+import formatCurrency from '../../utilities/formatCurrency'
 
 const Product = ({ id }) => {
 
@@ -15,7 +17,7 @@ const Product = ({ id }) => {
         console.log(id)
         const fetchData = async () => {
             try {
-                await axios.get(`/products/${id}`)
+                await axios.get(`/api/products/${id}`)
                     .then((res) => {
                         setItem(res.data)
                         setIsLoading(false)
@@ -29,7 +31,7 @@ const Product = ({ id }) => {
 
     return (
 
-        <div className='wish-wrapper' key={item.id}>
+        <div className='wish-wrapper' key={item?.id}>
             {
                 isLoading ? (
                     <div className='wish_container'>
@@ -45,14 +47,15 @@ const Product = ({ id }) => {
                     </div>
                 ) : (
                     <div className='wish_container'>
-                        <div className="img_container">
-                            <img src={item.image[0]} alt='product' />
-                        </div>
+                        <Link to={`/products/${id}`} className="img_container">
+                            <img src={`${BASE_URL}${item?.images[0]}`} alt='product' />
+                        </Link>
                         <div className="desc">
-                            <div className="title">{item.name}</div>
+                            <Link to={`/products/${id}`} className="title">{item?.name}</Link>
+                            <div className='item'>Price: <span>{formatCurrency(item?.price)}</span></div>
                             <div className="buttons">
-                                <button onClick={() => increaseCartQuantity(item._id, item.price)} className="btn primary">Add to Cart</button>
-                                <button onClick={() => toggleFav(item._id)} className="btn secondary">Remove from List</button>
+                                <button onClick={() => increaseCartQuantity(item?.id, item?.price)} className="btn primary">Add to Cart</button>
+                                <button onClick={() => toggleFav(item?.id)} className="btn secondary">Remove from List</button>
                             </div>
                         </div>
                     </div>
@@ -74,9 +77,9 @@ const Wish = () => {
                         <div className="ico" />
                         <div className="ico" />
                     </div>
-                    Wishlist
+                    <span>Wishlist</span>
                 </div>
-                <div className='container wish_cont'>
+                <div className='container wish'>
                     {
                         favItems?.length > 0 ?
                             favItems.map((items, index) => (

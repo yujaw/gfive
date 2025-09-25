@@ -1,11 +1,28 @@
-import { createContext, useState } from "react"
+import { createContext, useEffect, useState } from "react"
+
+function useLocalStorage(key, initialValue) {
+    const [storedValue, setStoredValue] = useState(() => {
+        try {
+            const item = window.localStorage.getItem(key)
+            return item ? JSON.parse(item) : initialValue
+        } catch (error) {
+            return initialValue
+        }
+    })
+
+    useEffect(() => {
+        window.localStorage.setItem(key, JSON.stringify(storedValue))
+    }, [key, storedValue])
+
+    return [storedValue, setStoredValue]
+}
 
 const FavouritesContext = createContext({
     favItems: [],
 })
 
 export function FavouritesProvider({ children }) {
-    const [favItems, setFavItems] = useState([])
+    const [favItems, setFavItems] = useLocalStorage("favItems", [])
 
     const toggleFav = (id) => {
         setFavItems(currItems => {

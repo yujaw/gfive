@@ -21,19 +21,29 @@ const Products = () => {
     const [isLoading, setIsLoading] = useState(true)
     const [isProductLoading, setIsProductLoading] = useState()
     const { values } = useSearch()
-    const { sort, fil, page, setPage } = useFilter()
+    const { sort, chip, page, setPage, priceFilter, category, setSort } = useFilter()
     const { favItems } = useFavourites()
     const [total, setTotal] = useState()
+    const [brands, setBrands] = useState([])
+    const [categories, setCategories] = useState([])
+
+    useEffect(() => {
+        setSort(prev => {
+            return { ...prev, name: 'Name' }
+        })
+    }, [])
 
     useEffect(() => {
         const fetchData = async () => {
             try {
                 setIsProductLoading(true)
                 await axios
-                    .get(`/products?query=${values?.keyword}&sort=${sort?.name}&order=${sort?.order}&page=${page}`)
+                    .get(`/api/products?query=${values?.keyword}&sort=${sort?.name}&order=${sort?.order}&page=${page}&brand=${chip}&maxPrice=${priceFilter.max}&minPrice=${priceFilter.min}&category=${category}`)
                     .then((res) => {
-                        setProduct(res.data.data)
-                        setTotal(Math.ceil(res.data.totalCount / 8))
+                        setProduct(res.data.products)
+                        setTotal(res.data.totalPages)
+                        setCategories(res.data.categories)
+                        setBrands(res.data.brands)
                         setIsProductLoading(false)
                         setIsLoading(false)
                     })
@@ -42,7 +52,12 @@ const Products = () => {
             }
         }
         fetchData()
-    }, [values, sort?.page, sort?.name, sort?.order, fil, page])
+    }, [values, sort?.page, sort?.name, sort?.order, chip, page, priceFilter, category])
+
+    useEffect(() => {
+        const y = window.scrollY
+        window.scrollTo({ top: y, behavior: 'auto' })
+    }, [sort?.page])
 
     const StyledPagination = styled(Pagination)({
         ul: {
@@ -69,42 +84,51 @@ const Products = () => {
                 <div className="products_container">
                     {
                         window.innerWidth > 768
-                            ? <Sidenav />
+                            ? <Sidenav brands={brands} categories={categories} />
                             : <MobileSideNav />
                     }
                     <div className="product_grid_container">
                         <CardNav />
-                        <div className="products">
-                            {
-                                product.map((item, index) => (
-                                    <div className='card' key={index}>
-                                        {
-                                            isProductLoading
-                                                ? (
-                                                    <Fragment>
-                                                        <div className="product">
-                                                            <div className="skeleton image"></div>
-                                                            <div className="contents">
-                                                                <div className="skeleton skeleton-text skeleton-gap"></div>
-                                                                <div className="skeleton skeleton-title"></div>
-                                                                <div className="more">
-                                                                    <div className="skeleton skeleton-crate"></div>
-                                                                    <div className="skeleton skeleton-title"></div>
-                                                                    <div className="skeleton skeleton-crate"></div>
+                        {
+                            product?.length > 0 ? (
+                                <div className="products">
+                                    {
+                                        product?.map((item, index) => (
+                                            <div className='card' key={index}>
+                                                {
+                                                    isProductLoading
+                                                        ? (
+                                                            <Fragment>
+                                                                <div className="product">
+                                                                    <div className="skeleton image"></div>
+                                                                    <div className="contents">
+                                                                        <div className="skeleton skeleton-text skeleton-gap"></div>
+                                                                        <div className="skeleton skeleton-title"></div>
+                                                                        <div className="more">
+                                                                            <div className="skeleton skeleton-crate"></div>
+                                                                            <div className="skeleton skeleton-title"></div>
+                                                                            <div className="skeleton skeleton-crate"></div>
+                                                                        </div>
+                                                                    </div>
                                                                 </div>
-                                                            </div>
-                                                        </div>
-                                                    </Fragment>
-                                                )
-                                                : favItems
-                                                    .find(items => items === item._id)
-                                                    ? <StoreItem {...item} fav={true} />
-                                                    : <StoreItem {...item} />
-                                        }
-                                    </div>
-                                ))
-                            }
-                        </div>
+                                                            </Fragment>
+                                                        )
+                                                        : favItems
+                                                            .find(items => items === item.id)
+                                                            ? <StoreItem {...item} fav={true} />
+                                                            : <StoreItem {...item} />
+                                                }
+                                            </div>
+                                        ))
+                                    }
+                                </div>
+                            ) : (
+                                <div className="error_container">
+                                    <span>No Results Found</span>
+                                </div>
+                            )
+                        }
+
                     </div>
                 </div>
                 <div className="pagination_container">

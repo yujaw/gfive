@@ -7,32 +7,26 @@ import { useFavourites } from '../../hooks/useFavourites'
 import { BsHeart, BsHeartFill } from 'react-icons/bs'
 import formatCurrency from '../../utilities/formatCurrency'
 import { Swiper, SwiperSlide } from 'swiper/react'
-import { FreeMode, Navigation, Thumbs } from 'swiper/modules'
+import { FreeMode, Mousewheel, Navigation, Thumbs } from 'swiper/modules'
 import Loader from '../Loader'
-import axios from '../../api/axios'
+import axios, { BASE_URL } from '../../api/axios'
 import { Helmet } from 'react-helmet'
 import Description from './desc'
-// import SingleProductSkeleton from '../Skeletons/SingleProductSkeleton'
 
 const SingleProduct = () => {
 
     const { increaseCartQuantity } = useShoppingCart()
     const { id } = useParams()
     const { toggleFav, favItems } = useFavourites()
-    // const refresh = useRefreshToken()
 
     const [productImage, setProductImage] = useState()
     const [product, setProduct] = useState(null)
-    const [images, setImages] = useState([])
-    // const [reviews, setReviews] = useState([])
-    // const [isLoading, setIsLoading] = useState(true)
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const res = await axios.get(`/products/${id}`)
+                const res = await axios.get(`/api/products/${id}`)
                 setProduct(res.data)
-                setImages(res.data.image)
             } catch (err) {
                 console.log(err)
             }
@@ -58,15 +52,11 @@ const SingleProduct = () => {
                                         thumbs={{ swiper: productImage && !productImage.destroyed ? productImage : null }}
                                         modules={[FreeMode, Thumbs, Navigation]}
                                         className="product-image-swiper"
-                                    // navigation={{
-                                    //     nextEl: '.nav-el-next',
-                                    //     prevEl: '.nav-el-prev'
-                                    // }}
                                     >
                                         {
-                                            images.map((items, index) => (
+                                            product.images.map((items, index) => (
                                                 <SwiperSlide key={index}>
-                                                    <img src={items} alt="product_img" />
+                                                    <img src={`${BASE_URL}${items}`} alt="product_img" />
                                                 </SwiperSlide>
                                             ))
                                         }
@@ -81,14 +71,15 @@ const SingleProduct = () => {
                                             freeMode={true}
                                             watchSlidesProgress={true}
                                             watchSlidesVisibility={true}
-                                            modules={[FreeMode, Navigation, Thumbs]}
+                                            modules={[FreeMode, Navigation, Thumbs, Mousewheel]}
+                                            mousewheel={{ forceToAxis: true }}
                                             className="product-image-thumb-swiper"
                                         >
                                             {
-                                                images.map((items, index) => (
+                                                product.images.map((items, index) => (
                                                     <SwiperSlide key={index}>
                                                         <div className="pane">
-                                                            <img src={items} alt="thumb_product_img" />
+                                                            <img src={`${BASE_URL}${items}`} alt="thumb_product_img" />
                                                         </div>
                                                     </SwiperSlide>
                                                 ))
@@ -121,9 +112,6 @@ const SingleProduct = () => {
                                         </div>
                                     </div> */}
                                     <div className='checkouts'>
-                                        {/* <button type='submit' className='buy primary'>
-                                            Buy Now
-                                        </button> */}
                                         <button type='submit' className='buy primary' onClick={() => increaseCartQuantity(id, product.price)}>
                                             Add to Cart
                                         </button>
@@ -137,7 +125,7 @@ const SingleProduct = () => {
                                     </div>
                                 </div>
                             </div>
-                            <Description id={id} />
+                            <Description {...product} />
                         </div>
                     </Fragment>
                 )

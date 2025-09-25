@@ -4,12 +4,13 @@ const ShippingInfo = () => {
     return (
         <Fragment>
             <div className='account-desc'>
-                <div className='title header'>
+                <div className='header'>
                     <div className="utils">
                         <div className="ico" />
                         <div className="ico" />
                         <div className="ico" />
-                    </div>Shipping Info
+                    </div>
+                    <span>Shipping Info</span>
                 </div>
                 <div className='container'>
                     <div className='sub_container'>
